@@ -1,0 +1,38 @@
+{
+  "name": "apainty",
+  "version": "0.9.0",
+  "description": "Agent-first CLI for digital painting: volumetric form shading (flat shape -> lit 3D-ish volume), weighted silhouette outlines, a face proportion tool with procedural portrait helpers (brow, contour, photographic eye), procedural hair/fur strands, cast shadows and depth of field, ArtRage-style simulated traditional media (per-bristle oil, palette knife, impasto lighting, watercolour), Pixiv/anime toolkit (cel shading, coloured line art, procedural eyes), expression-driven digital brushes, Procreate-style retouch tools, layers, blend modes, masks, filters, PNG/JPG/PSD export. Zero dependencies. Everything on the canvas is genuine brushwork - no pre-drawn object stamps.",
+  "license": "MIT",
+  "bin": {
+    "apainty": "bin/apainty.js"
+  },
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test",
+    "examples": "node scripts/examples.js render",
+    "examples:status": "node scripts/examples.js status",
+    "examples:retire": "node scripts/examples.js retire",
+    "examples:check": "node scripts/examples.js check"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "agent",
+    "anime",
+    "artrage",
+    "black-ink",
+    "brush",
+    "cli",
+    "generative",
+    "halftone",
+    "impasto",
+    "liquify",
+    "painting",
+    "pixiv",
+    "procreate",
+    "psd",
+    "raster",
+    "watercolor"
+  ]
+}

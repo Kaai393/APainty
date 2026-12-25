@@ -1,45 +1,53 @@
 {
   "format": 1,
-  "examples": [
+  "studies": [
     {
       "id": "alice",
-      "title": "Alice - anime",
-      "size": "800x1000",
-      "bg": "#f4e6f4",
-      "brief": "A simple but accurate artwork of a character in anime style: Alice (as in Alice in Wonderland) as a cute anime character, NOT in Disney stylistics.",
-      "iteration": "0.9",
-      "madeWith": "0.9.0",
-      "script": "9cb2c6427fd9"
+      "title": "Alice · A minute to spare",
+      "size": [
+        800,
+        1000
+      ],
+      "brief": "A storybook Alice as an original anime portrait in a rose garden, with a watch and blue ribbon.",
+      "engine": "1.0.0",
+      "script_sha256": "4437101c6983dccbdbfac685e335b23085fcdc976794789340e215adf54fceb4",
+      "jpeg_sha256": "a0d15c50abd35dae831a6020c7a66c690dd9b8cd725ecce8d0bdb4b19be57a5f"
     },
     {
       "id": "elf",
-      "title": "Elf - cartoon semi-realism",
-      "size": "900x1200",
-      "bg": "#16261f",
-      "brief": "Semirealistic, cartoonish (Clash of Clans / Zynga style) female elf with blonde hair in two braids and thick bangs, a silver circlet with a glossy transparent blue cabochon, a white dress with laces, gloves and white boots with golden elven-style trims.",
-      "iteration": "0.9",
-      "madeWith": "0.9.0",
-      "script": "6193e22d99a2"
+      "title": "Elf · Orchard sentinel",
+      "size": [
+        900,
+        1200
+      ],
+      "brief": "A golden-haired elf with two plaits and a silver circlet, a glass-blue cabochon, a laced ivory gown, gloves and gilt-trimmed boots.",
+      "engine": "1.0.0",
+      "script_sha256": "6d2bcaed55fec0028ed036c1a2cf8c940d6149a7ccddf665245df5c1d9ee4540",
+      "jpeg_sha256": "ddf3597d4fcc0ac33d4eca78d27d89931f648f3f999ec14dfd77065d8d6660c4"
     },
     {
       "id": "gumi",
-      "title": "Gumi - anime, tea time",
-      "size": "900x1100",
-      "bg": "#f6ead8",
-      "brief": "Anime artwork with deep, smooth, well-rendered shading: Gumi (Megpoid) sitting in a seat with a cup of tea, smiling, wearing her glasses (the glasses version of Gumi, not goggles).",
-      "iteration": "0.9",
-      "madeWith": "0.9.0",
-      "script": "038611c2fed4"
+      "title": "Gumi · Tea at four",
+      "size": [
+        900,
+        1100
+      ],
+      "brief": "A softly shaded anime study of a smiling Gumi in glasses, seated with a teacup.",
+      "engine": "1.0.0",
+      "script_sha256": "e462a383791df413d4eb6c61b550187179ab487dbaff021386781b598bc917c0",
+      "jpeg_sha256": "89cdb56072dbc66fe35013bd2988e3fde242a51f1b0956c3e4ffd77eeb1605d7"
     },
     {
       "id": "teto",
-      "title": "Teto cosplay - realistic",
-      "size": "900x1200",
-      "bg": "#2a2623",
-      "brief": "Realistic digital painting of a woman cosplaying Kasane Teto, shyly peeking through a doorway and touching the doorframe. Highly realistic, live-action-like style with just a little stylisation for a pleasant look; the face has the proportions of a K-pop idol from a girl band (narrow V-line jaw, big round eyes, small nose, plump small lips).",
-      "iteration": "0.9",
-      "madeWith": "0.9.0",
-      "script": "d17cfdab460a"
+      "title": "Teto · At the threshold",
+      "size": [
+        900,
+        1200
+      ],
+      "brief": "A portrait study in realism: an adult cosplayer in a red Kasane Teto wig, peering around a doorway, fingertips on the jamb.",
+      "engine": "1.0.0",
+      "script_sha256": "ab858c87c716c6273aaa657e0679c5e3e6035a4745c7e7b5231ca4315ed29a48",
+      "jpeg_sha256": "27b6921bab81a19300755a8db1fe86b28baa59eae03abf07cc9053d19cbe9a99"
     }
   ]
 }

@@ -1,66 +1,69 @@
-# APainty - architecture notes (for contributors)
-Zero-dependency Node.js (>=18) CLI. Agents read `docs/AGENT.md`; this file is for people changing the code.
+# Architecture · format 1, protocol 1
 
-| module | role |
-|---|---|
-| `cli.js` | argv handling, script runner (`run`, `-c`), undo bookkeeping around every command, help assembly |
-| `args.js` | script tokeniser (quotes, `;`, `//`), typed argument access, unknown-key detection with suggestions |
-| `commands.js` | every user command (`COMMANDS` table); thin glue between args, document, engine and raster |
-| `document.js` | project on disk (`doc.json`, `res/*.z` per-layer pixels, `hist/*.bin` patch-based undo), lazy loading |
-| `brushes.js` / `engine.js` | brush schema + presets (+ per-project saved brushes); dab walker, buffer/direct stroke painters, wet mixing |
-| `raster.js` | polygon rasteriser, fills, gradients, selections, filters, affine + perspective resampling |
-| `render.js` / `blend.js` | compositing (28 blend modes, groups, masks, clipping), `view` rendering with rulers/grid |
-| `png.js` `jpeg.js` `jpegdec.js` `psd.js` `image.js` | codecs (PNG r/w, JPEG encoder + baseline/progressive decoder, layered PSD writer), file I/O helpers |
+## Decisions
 
-Conventions
-- Commands throw `ApError` (via `fail`) for user mistakes: message is shown, nothing is half-applied (`doc.abort`). Anything else is reported as `internal error`; treat that as a bug.
-- A mutating command = one history entry; pixels are patched per touched rect, never whole-document snapshots.
-- Validate early and be terse: error text should tell the agent how to fix the call.
-- New brush params: add to `SCHEMA` (type, default, range, description) - help, validation and docs are generated from it.
-- New filters: add a `case` in `runFilter` and the name in `FILTERS`; the manual lists them automatically.
-- Tests: `npm test` (node:test). JPEG fixtures in `test/fixtures` were produced with libjpeg (Pillow) incl. reference RGB.
+- **The unit of intent is a pass.** The caller owns composition, feedback and intent. A batch commits all its paint decisions together. A trial creates observable artifacts without accepting state. A proof is not a scene graph. Pixel differences are measurements, never a judgment of beauty.
+- **A mark is an input, not an object.** Paths, tangents, pressure and tilt are transient pen samples. Geometric fills make masks. Lighting and fiber tools emit ordinary paint layers that can be edited by every other tool. No dependency on remote models or a hidden asset catalogue.
+- **One interpretation.** CLI argv, scripts, JSON requests and Python calls normalize to `Call`. A command has a declared surface, a single handler, and semantic validation near its implementation. The machine-readable index and the printable reference come from that declaration.
+- **Stored and working representations differ.** Immutable 128 × 128 16-bit tiles keep sparse documents manageable; kernels use local float32 arrays. Python orchestrates, NumPy and SciPy run the dense math, AggDraw supplies subpixel paths, Pillow handles general image interchange. The cost is a scientific-Python environment and cold start. Keep an agent session open for many small decisions.
 
-## 0.3 additions
-- `src/expr.js` - safe expression compiler (tokenizer -> Pratt parser -> AST -> whitelisted JS via `new Function`; variables, functions and named signals are validated, so no arbitrary code can run). Used for brush controllers (`ctl.*`), `cmap`, `shade` and `signal`. Compiled functions are cached; per-pixel shaders take positional args for speed.
-- `src/engine.js` - `prepare()` compiles a brush once per stroke batch; `walk()` evaluates controllers per dab (pressure, pen speed derived from input-point spacing, arclength, direction, curvature, noise ...) and yields dabs; `paintStrokes()` adds colour sources (gradient / autopick / image-based), geometric + generative tips, accumulation modes (`build`), and a coverage post-process (patterns, halftone threshold, bands, ordered dither, hard edges). Controller-driven strokes do a dry run to measure their true bounds so undo patches stay small.
-- `src/fxbrush.js` - Procreate-style brush modes working on existing pixels: Liquify (displacement field + backward warp), Clone (offset stamping) and Pencil filters (any raster filter painted through a coverage mask).
-- `src/filters2.js` - extra adjustments/effects (colour balance, recolor, bloom, glitch, halftone, chromatic aberration, zoom/spin blur, twirl, bulge, perlin); registered lazily through `raster.runFilter`.
-- `src/tools.js` - QuickShape recogniser (DP simplification, circle/ellipse fits), drawing-guide snapping and overlay geometry, colour harmony, 5x7 pixel font.
-- Commands added in `commands.js`: `signal guide harmony histogram text copy/cut canvas warp quickshape generate tile offset`, `select save|load`, layer `ref`, `fill gap=`.
+## Dependency direction
 
-## 0.4 additions
-- `src/media.js` - ArtRage-style media. `paint()` is dispatched from `engine.paintStrokes` for `mode=bristle|knife`. Both work on a premultiplied float copy of the touched rect (`setup`/`commit`, selection + alpha lock honoured) plus a float copy of the layer's **height map**. Bristle brush = N agents (colour, load) laid out as disc or flat row, walked with `engine.walk`, deposited as small discs gated by canvas grain; knife = row of columns each carrying premultiplied paint + height. `commit` softens the height (also one pixel past the paint edge) so lighting has shoulders instead of razor edges.
-- Height maps are 1-channel resources `H<layerId>` (the existing resource/patch machinery handles undo, save and crop/rotate via `remapAll`). `layer.thick=true` makes `render.srcOf` call `media.relight()` (normal from the height gradient + shared canvas grain bump, diffuse + specular) so lighting is applied at render time; `layer merge` and `light bake` burn it in. `doc.settings.light` / `doc.settings.canvas` (`light`, `texture` commands) hold the lighting and the shared canvas grain; `target()` passes `canvas` to every brush as `ctx.grain`.
-- `waterFx()` (granulation + blooms) is a post-process of the buffered painter's coverage in `engine.js`.
-- `src/anime.js` - Pixiv toolkit commands (`celshade`, `rimlight`, `lineart`, `eye`, `animesetup`). `offsetMask` implements the offset-silhouette shadow; `eye` is an analytic per-pixel renderer (capsule chains for lashes, smooth-step coverage for the iris/pupil/lids) composited with `commitRegion`. Both new command modules are registered at the bottom of `commands.js` with the helpers they need injected (`build({...})`) to avoid circular requires.
-- Examples: see 0.5 below.
+```text
+cli / public Project.run
+    → syntax.Call → runtime (history controls + registry dispatch)
+                     ├── store → state + tile addresses
+                     └── command modules → model.Document, render, kernels
+                                              └── tiles, colour, geometry
+```
 
+`runtime.load_commands` uses a fixed list of package modules. There is no runtime discovery of code in working directories. Importing a command module registers handlers; core model, syntax and tile primitives are independent of that registry. Image output goes to the injected publication sink, not directly to the filesystem.
 
-## 0.5 additions
-- Symmetry now covers filled shapes: `commands.symTransforms()` returns the point transforms (with a `flip` flag); `shapeFinish` paints one copy per transform (mirrored copies reverse their points so the winding - and therefore the non-zero fill - is preserved; gradient anchors go through the same transform) and mirrors outlines via `symItems`. `sym=off` bypasses it.
-- `filters2.js` `scales`: per-pixel painter's-algorithm scale layout in a rotated lattice (row r above wins), dome lighting + rim + cast shadow of the row above, per-scale tone variation from an integer hash (deterministic).
-- Example lifecycle - `scripts/examples.js` (library + CLI). `examples/manifest.json` = permanent briefs (id, title, size, bg, brief) + per-example artefact state (`iteration`, `madeWith`, `script` hash). States: pending (brief only) -> unrendered (script written) -> current; `stale` when the iteration (`0.MINOR` / `MAJOR`) moved on, `modified` when the script hash differs from the last render. `render` writes via a temp file and renames it over `<id>.jpg` (exactly one JPG per example); `retire` deletes script + JPG of stale examples; `check` is enforced by `test/examples.test.js`.
+| Boundary | Modules | Invariant |
+| --- | --- | --- |
+| Request | `cli`, `syntax`, `registry`, `runtime` | One request → one ordered result or a `PaintError`. Validate finite numeric ranges, key names and arity. No string-based shell execution. |
+| State | `model`, `tiles`, `store` | Stable layer identifiers, independent masks/relief, acyclic ordered groups, no first-child clips. No pickle or implicit project scripts. |
+| Compositor | `color`, `render`, `layers` | Continuous clip runs modify the isolated base's colour before its blend/opacity is applied. Hidden parents hide the entire run. |
+| Mark | `geometry`, `trajectory`, `signals`, `presets`, `brushes`, `marks`, `media` | Explicit random streams, bounded formulas, stroke-local accumulation and load, single final opacity. |
+| Areas | `drawing`, `effects`, `transform`, `aids` | Selection gates paint. Filters are pure kernels also used by the FX pen. Resampling uses premultiplied colour. Whole-canvas transformations map all registered planes. |
+| Illustration | `lighting`, `fibers`, `portrait` | Source masks and local frames produce regular raster passes. Shared lighting azimuth and colour functions. |
+| Feedback | `inspect`, `compare`, `imaging` | Observations do not change the document unless explicitly saving a swatch. Proof overlays do not enter layer pixels. |
+| Exchange | `imaging`, `psd`, `openraster` | Export does not flatten the working document. Verify binary output independently from the writer. |
 
-## 0.6 additions
-- `src/form.js` - volumetric form shading (`form`). Pipeline per call: silhouette alpha (optionally the union of `src=` layers via `render.flatten({only})`) -> exact Euclidean distance transform (Felzenszwalb-Huttenlocher, O(n); the canvas border is *not* an edge, so shapes cut off by the frame do not round off there) -> **local thickness** `M` = separable sliding maximum of that distance (monotonic deque, O(n) for any `round`) -> circular inflate profile `h = depth*m*sqrt(1-(1-d/m)^2)` with `m = clamp(M, 1.5, round)` (thin strands become round tubes whatever `round` is; big shapes become domes) -> optional fbm bump -> box-blur smoothing -> central-difference normals. Lighting is Lambert (shadow from an absolute threshold, light from a threshold *relative* to the flat-facing value so oblique lights still light tubes) + Blinn specular + a reflected-light term (normals facing away from the light, close to the rim) + rim turn-away darkening; `steps` quantises the amounts into smooth-edged bands (`band()`), `inset` keeps shading off the baked-in outline. Output = up to three clipped normal-blend layers (shade / light / spec) whose colours are derived per pixel from the base layer's own colour (hue pulled gently towards cool for shade, towards warm for light, or a fixed multiply tint via `color=`).
-- `cli.js` `helpText`: topics match a title *word* first (`help form`), substring only as a fallback.
-- Tests: `test/form.test.js` checks the distance transform against brute force, the sliding maximum, light direction, clipping/undo, local thickness and bands.
-- `src/strands.js` - `strands` (0.7): guide curves -> `densify` (Catmull-Rom + arc length + normals) -> per-strand offset / wave / taper / tone -> distance-coverage stamps into a per-strand scratch coverage buffer, composited ONCE per strand (so overlapping stamps of one strand never accumulate alpha). Colours are read from `flatten({only: base + clip chain})`. Also exports `clipChain` / `stackTop` / `withKids`, the helpers other layer-producing commands use to find where a new clipped layer belongs.
-- `src/depth.js` - `castshadow` (union alpha of `from` layers -> shifted by the light direction -> box-blurred, plus an optional un-shifted contact blur; masked by the `onto` stack alpha; per-pixel colour from the receiving surface) and `dof` (premultiplied Gaussian pyramid of the flattened image, per-pixel interpolation between levels by a grey depth map).
+## Spatial and colour conventions
 
-## 0.8 additions
-- `src/face.js` - `layout()` is a pure function (head box + style -> landmarks, closed Catmull-Rom outline converted to cubic Beziers); the command prints it and can rasterise a construction overlay with capsule-distance lines. Style tables hold the outline control points (right half, mirrored) and landmark fractions.
-- Historical note: 0.8 also shipped z-buffered sweep solids (`tube` / `coil` / `braid`) - one-shot *object stampers* that rendered complete pre-shaded 3D shapes. They were REMOVED in 0.9: agents kept dropping ready-made braid/coil/tube objects onto canvases where they did not belong (they also read as foreign: a different renderer than the painted brushwork). `shape` + `form` (local thickness rounds tapered shapes on their own) + `outline` + `strands` cover the same needs with genuine brushwork.
+`Box(x, y, right, bottom)` is half-open and uses edge coordinates. `grid()` returns broadcastable pixel centres. NumPy uses `[y, x, channel]`. Pen inputs with no pressure use preset pressures; timeline distances are canvas pixels. Vector input is flattened before rasterization; no live vector elements persist.
 
-## 0.8.1 additions
-- `src/portrait.js` - realistic-portrait helpers driven by `face.layout()` landmarks. `brow`: parabola through inner / peak / outer, resampled by arc length (`browSpine`), half-thickness profile (`browHalf`), blurred capsule underlay, then hair strokes (5-segment tapered capsules, growth angle swings from 72deg "up" at the head to -6deg along the brow, per-hair alpha / tone from the seeded `mulberry32`); each hair is rasterised into its own small max-coverage buffer and composited once, so overlapping capsules of one hair never double-darken (same rule as `strands`). `realEye`: analytic per-pixel eye in the local frame of `anime.eye` (u along the eye, v down) - lid-shaded sclera, polar-noise iris fibres (noise sampled on `(cos a, sin a)` so there is no seam), collarette, limbal ring, pupil, light-dependent catchlights, skin-tinted crease; lashes are capsule chains stamped into coverage buffers. `contour`: `contourFields()` (pure, tested) screen-combines soft ellipses and bars into a shade field and a light field from the landmarks and the light side; the command turns them into two clipped layers coloured from the skin pixels (deeper shade = darker + more saturated).
-- `anime.js` `eye` dispatches `style=real` to `portrait.realEye`; `face.js` `layout()` also returns the neck + shoulder outline (`neck`, `neckBase`, `shoulderY`).
-- Tests: `test/portrait.test.js` (spine / taper maths, seeding + undo, iris / pupil / catchlight placement, exact mirroring with `hi=0`, shading side flips with the light, neck landmarks).
-- Teto example rebuilt on these tools (six commands replace ~170 hand-listed strokes; render time unchanged).
+Public paint arrays are straight RGBA, sRGB primaries/transfer curve, values 0..1. Coverage, selection, height and masks are scalar fields, not colour. `over` implements source-over with a separate RGB blend function. For general blending, interpolate the incoming colour toward the blend result by backdrop alpha **before** source-over. Source-atop protects alpha during clip and lock operations. Blur, resampling and visible comparison premultiply first to avoid transparent-edge fringes. Gradients support sRGB, linear light and Oklab, premultiplying stop colours during interpolation.
 
-## 0.9 additions
-- **Sweep solids removed** (`src/sweep.js` deleted; see the 0.8 historical note). `test/outline.test.js` pins the removal so they cannot sneak back in.
-- `src/outline.js` - `outline` (weighted silhouette keyline). Band from the exact Euclidean distance transform (`form.insideDistance` on the inverted mask): `clamp(width + 0.5 - d, 0, 1)`, multiplied by `1 - A` outside (the anti-aliased edge seals the seam) or by `A` inside; `feather=` box-blurs the band. Auto colour = nearest-body colour, propagated outward by an argmax-by-alpha 3x3 dilation (1 px per pass, NO attenuation - an averaged blur fades to nothing and the band falls back to black, caught while testing) then darkened / hue-shifted like `celshade mode=color`. Placed above `strands.stackTop(base)`; an outside band must NOT be clipped (it lives outside the base alpha), an inside band is.
-- Input-hardening regressions (all found by a fuzz pass, all previously produced "ok" or garbage output): `path.parsePoints` now rejects number-free input (used to yield an empty stroke that painted a dab at `Infinity,Infinity`); `scale abc`/`scale 2,abc` fail instead of running a NaN affine that silently WIPED the layer; `view size=` must be WxH; `layer set hidden=1` accepted as the natural twin of `visible=0`. Dead code in `fill aa=` and the PNG-export background ternary removed.
-- Examples: all four remade for iteration 0.9 without any pre-drawn objects - tapered limbs are painted silhouettes + `form` + `outline`, the plaits / drill curls are hand-designed weave lobes + `strands` (the whole point of this iteration: NOTHING on the canvas is a stamped object).
+`Document.paint` applies target validation, selection, mask edit routing, alpha lock and compositing. It also accumulates change bounds. For structural operations such as crop, resize, cut or moving a mask, use explicit plane operations: going through the normal deposit path would apply selection twice. A plane read is a copy. Writes quantize at the **same** boundary regardless of whether the next call runs in-process or after reopening. Tile clones share immutable arrays, never mutable working copies.
 
+### Pressure, media and form
+
+1. Sample smooth trajectories by cumulative arc distance. Compute normalized speed, tilt, tangent, curvature, pressure and seeded randomness. Evaluate bounded vector controllers; scatter and offset occur before calculating the final work region.
+2. Rasterize oriented tips into a local stroke surface. Over/max/add decide overlapping coverage, independent of final stroke opacity. Material lanes project onto the path normal. Each maintains its own colour, load and tone and picks up a weighted sample of the underlying patch. Surface lighting derives normals from a separate height plane. Watercolour models granulation, boundary concentration and tide lines, not a time-stepped fluid solver.
+3. `form` uses a Euclidean distance transform and local maximum filters at two scales to estimate a thickness ceiling. A rounded profile, smoothing and screen-space gradients yield normals. Light, reflected edge colour, subsurface tint and a specular lobe generate separate clipped passes. `outline` propagates nearest-body colour by a distance transform. `strands` rasterizes a tapered ribbon once per fiber to avoid density-dependent dark knots.
+
+## Project storage
+
+```text
+PROJECT/
+  HEAD.json                 format, revision, log[], cursor, pins{}
+  objects/aa/bb…            address = SHA-256 of uncompressed bytes
+  write.lock                advisory local writer lock
+  out/view.png              optional, not part of history
+```
+
+`HEAD.json` is the commit point. Log entries contain a document address, timestamp and short label. A document object is canonical UTF-8 JSON with `state` and `planes`. Each plane stores its channel count and nonempty tile map `"left,top" → address`. `L#` is RGBA, `m:L#` a mask, `h:L#` relief, `sel` selection and `sel:NAME` a saved selection. Blobs are zlib streams of packed **little-endian uint16** rows with no padding. Tiles at right and bottom are cropped. Missing tiles are zero, including alpha. All-white masks are explicit. Immutable objects deduplicate across positions, states, pins and layer copies. The digest is an integrity address, not a signature or authentication mechanism.
+
+1. Acquire `write.lock`, read and validate `HEAD`, compare `expect` if supplied. Resolve only needed tile bytes. The lock also serializes readers with compaction.
+2. Execute against a private document. File outputs are temporary siblings of their destinations. Unknown commands, invalid geometry or exceptions discard the in-memory state and pending files. Dry runs skip object and file writes. Trial mode publishes requested files only.
+3. On success, write new objects to temporary siblings, flush, and atomically replace. Unchanged references are reused. Only a different document address adds history. Serialize the reply before advancing the head. Increment the generation for any saved head change, including undo/redo and pins. Replace `HEAD.json` atomically.
+4. Publish staged artifacts by per-file rename, then release the lock. A failure after head replacement can leave a committed painting and an incomplete set of output files. Inspect the revision; regenerate missing outputs rather than painting twice. See [protocol](PROTOCOL.md#failure-and-retry).
+5. A crashed writer before head replacement can leave unreferenced objects. `prune keep=N` trims the log and takes a fresh lock to collect unreachable objects, including abandoned branches. Pinned documents are roots. `verify` checks address, zlib bounds, plane channel counts and expected tile lengths across reachable states. It does not delete anything.
+
+Copy the full project directory while no writer is active. A network mount without local advisory locks and atomic same-directory replacement is not supported. `HEAD.json` format 1 has no implicit migration: reject unknown formats and convert to a new directory explicitly. Keep historical readers and test fixtures when evolving the format. The release ZIP is **source**, not a saved project.
+
+## Working-set limits
+
+A 2048² full RGBA float32 surface is 64 MiB. Sparse storage saves history space but a dense transform, isolated group or filter may require several such arrays at once. The canvas ceiling is 12,582,912 pixels total and 16,384 per side, not a memory guarantee. Default to 1024–2048 on a side and use regional proofs. Caps on layers, path samples, dabs, expression complexity and file decoding bound individual requests; they are not a process sandbox. See [security](../SECURITY.md).

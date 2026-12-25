@@ -1,187 +1,129 @@
-// APainty 0.9 example 1/4 - "Alice": a cute anime character (800x1000, bg #f4e6f4). Made for iteration 0.9 (pure brushwork: no pre-drawn objects).
-// 0.9: the arms are PAINTED capsules (rounded rect + gradient) rounded into volumes by `form` with subsurface warmth - no tube solids.
-// Pipeline: pastel backdrop -> flat shapes with coloured outlines (one layer per material) -> clipped cel-shade layers
-// -> procedural eyes -> front hair + Alice band -> highlights. Symmetric parts are drawn once with `symmetry x`.
-// 0.6: base colour layers are rounded with `form`; hand-drawn cel shades sit on top.
-// 0.7: hair gets real fibre structure with `strands` (+ a glossy sheen band), the bangs / chin / locks throw `castshadow`s onto skin, skin uses `form sss=`.
-
-// ---------------------------------------------------------------- backdrop: Wonderland pastel, bokeh, card suits
-layer select Background
-gradient type=linear from=0,0 to=0,1000 stops="#b9e5f3 #dfeefa:0.5 #fbe1ec"
-layer new name=Bokeh blend=screen
-brush soft color=#ffffff opacity=0.5
-brush size=170
-dot 110,190
-brush size=110
-dot 700,150
-brush size=240
-dot 720,560
-brush size=90
-dot 80,610
-brush size=140
-dot 650,860
-brush size=70
-dot 150,820
-layer new name=Cards opacity=0.55
-shape d="M 95 414 C 47 377 68 342 95 366 C 122 342 143 377 95 414 Z" fill=#ff8fae
-shape d="M 700 356 C 664 328 680 302 700 319 C 720 302 736 328 700 356 Z" fill=#ff8fae
-shape d="M 110 902 C 79 877 93 855 110 871 C 127 855 141 877 110 902 Z" fill=#ff8fae
-polygon pts="700,640 724,678 700,716 676,678" fill=#ff8fae
-polygon pts="92,120 108,146 92,172 76,146" fill=#ff8fae
-shape d="M 690 120 L 705 150 L 690 180 L 675 150 Z" fill=#9fd4ee
-
-// ---------------------------------------------------------------- back hair (behind everything; the front hair has no crown outline of its own, so the two read as ONE hair mass)
-layer new name=BackHair
-shape d="M 400 165 C 300 165 238 240 238 345 C 236 430 216 520 206 612 C 197 704 204 792 238 850 C 288 884 342 868 362 826 L 438 826 C 458 868 512 884 562 850 C 596 792 603 704 594 612 C 584 520 564 430 562 345 C 562 240 500 165 400 165 Z" gradient="#f7dc7e #efc556" gtype=linear gfrom=400,165 gto=400,860 stroke=#8d5f26 sw=3
-form round=90 elev=45 inset=2.5 shift=.05 sat=.05 dark=.25
-layer new name="BackHair shade" clip=1
-shape d="M 258 330 C 250 470 290 640 400 690 C 510 640 550 470 542 330 C 520 480 470 560 400 580 C 330 560 280 480 258 330 Z" fill=#e6b957
-layer new name="BackHair strands" clip=1
-brush maru color=#c99338 size=3.5 opacity=0.9
-symmetry x
-stroke pts="232,420 220,540 214,660 222,780" p=swell
-stroke pts="250,400 240,520 236,640 246,760" p=swell
-stroke pts="270,380 262,500 262,620 274,730" p=swell
-symmetry off
-
-// ---------------------------------------------------------------- dress, apron, arms, neck
-layer new name=Dress
-shape d="M 250 742 L 345 712 L 455 712 L 550 742 C 530 810 520 870 518 925 C 552 965 600 988 665 1000 L 135 1000 C 200 988 248 965 282 925 C 280 870 270 810 250 742 Z" fill=#8fcdf2 stroke=#3d739f sw=3
-form round=60 inset=2.5
-layer new name="Dress shade" clip=1
-shape d="M 455 712 L 550 742 C 530 810 520 870 518 925 C 552 965 600 988 665 1000 L 520 1000 C 500 960 480 900 470 840 C 470 790 462 740 455 712 Z" fill=#6fb0e6
-layer new name=Apron
-shape d="M 343 772 L 457 772 C 462 830 470 880 476 925 C 500 962 535 990 575 1000 L 225 1000 C 265 990 300 962 324 925 C 330 880 337 830 343 772 Z" fill=#fffdf9 stroke=#8aa0c4 sw=2.5
-form round=70 inset=2.5 light=.5
-layer new name="Apron shade" clip=1
-shape d="M 430 772 L 457 772 C 462 830 470 880 476 925 C 500 962 535 990 575 1000 L 480 1000 C 470 940 440 880 430 772 Z" fill=#d9e4f5
-shape d="M 343 772 L 366 772 C 362 830 352 880 346 925 C 336 950 312 975 280 995 C 300 960 326 940 324 925 C 330 880 337 830 343 772 Z" fill=#e9eefa
-layer new name=Arms
-symmetry x
-rect 74.6,904 296.7 80 r=40 rot=-85.2 gradient="#ffe9d9 #fbd0ba" gtype=linear gfrom=232,826 gto=214,1060 stroke=#b9776a sw=2.2
-symmetry off
-form layer=Arms round=40 inset=2 elev=55 shift=.04 sat=.06 dark=.2 sss=.3 bounce=.35 spec=.12
+// A minute to spare. Cool garden shade, a warm light from the upper left.
+new 800x1000 name="A minute to spare" bg=#183848 seed=71
+gradient type=radial from=300,284 to=815,883 stops="#ffffcf #92d9c3:.48 #427782:.73 #182849"
+layer new name=Canopy
+stroke d="M-25 -15 Q295 13 62 236T -55 675 M811 -44Q640 75 821 242T847 715" brush=sponge size=86 scatter=.94 count=4 color=#195164 grain=0
+stroke d="M-10 190 Q87 0 480 -45 M520 -60 Q830 90 819 246" brush=sponge size=82 scatter=1.1 count=4 color=#d9eca6 opacity=.58
+filter blur radius=11
+layer new name=Sunshafts blend=screen
+line "130,-50 -130,670" brush=soft color=#f8ffdf size=106 opacity=.5
+line "290,-50 -65,830" brush=soft color=#fff7be size=290 opacity=.56
+generate stipple n=75 brush=hard size=55 color=#ffecc2 jitter=.9 opacity=.4 seed=30
+filter blur radius=4
+ellipse 404 367 347 fill=none stroke=#fff8d3 sw=3 opacity=.85
+ellipse 404 367 339 fill=none stroke=#ffe7a0 sw=1.5
+// Distant, windblown mass behind both shoulders.
+layer new name=Cascade
+shape d="M411 89 C737 65 628 426 736 512 Q826 598 814 745 Q773 640 713 637 Q837 738 699 993 L90 972 Q91 807 2 764 Q102 756 123 602 C-19 660 118 841 -33 915 Q44 746 21 672 C-35 584 98 524 148 461 Q210 386 160 299 Q136 101 411 89Z" gradient="#fff1b0 #d48a49:.39 #6b3242:.7 #fec876" stroke=#804440 sw=2
+form round=82 shade=.83 spec=.16 smooth=6
+strands guides="245,193 170,496 55,632 42,754|229,316 176,596 95,763 166,945|566,185 643,418 726,569 797,696|577,270 635,548 716,728 660,919" count=68 spread=53 var=.37 sheen="91,558,90,28|722,601,90,25" wmax=3
 layer new name=Neck
-shape d="M 362 600 L 438 600 L 444 716 C 420 736 380 736 356 716 Z" fill=#ffe0cd stroke=#b9776a sw=2.5
-form round=26 inset=2.5 elev=45 shift=.04 sat=.06 dark=.2 sss=.25
-layer new name="Neck shade" clip=1
-ellipse 400 636 60 30 fill=#f4c6b4
-shape d="M 420 600 L 438 600 L 444 716 C 430 724 420 728 410 730 C 420 680 422 640 420 600 Z" fill=#f7c6b4
+shape d="M327 517 Q349 618 289 642 L197 687 L403 872 L612 668 Q441 637 478 511Z" gradient="#5d253e #b25254:.45 #ffa97b:.62 #fff1c9" stroke=#78374a sw=2
+form round=55 dir=150 dark=.28 sss=.7
+// Sleeves and bodice. Clouds of crisp ivory lace over cornflower silk.
+layer new name=Silk
+shape d="M206 666 Q264 627 302 633 Q398 744 477 630 Q550 613 621 664 C787 641 837 872 725 918 L743 1018 H43 L65 930 C-48 816 40 654 206 666Z" gradient="#69dcfc #3080ce:.37 #253468:.8 #151e50" gfrom=238,627 gto=310,1030 stroke=#283256 sw=3
+form round=99 depth=1.3 shade=1.25 dark=.49 spec=.28 smooth=9
+symmetry x
+shape d="M221 659 Q46 634 17 844 Q71 703 152 701 Q108 737 87 807 Q156 702 218 696Z" gradient="#ddfeff #56bef9 #2163b2" opacity=.72
+stroke d="M180 686 C67 738 98 879 64 921 M142 709 Q43 814 75 850 M202 702 Q104 795 132 904" brush=gpen size=11 color=#17316d opacity=.57
+stroke d="M179 696 Q75 793 103 864 M151 692 Q70 734 41 820" brush=gpen color=#cdfdff size=8 opacity=.7
+layer new name=Pinafore
+shape d="M197 653 Q235 633 291 627 Q340 663 402 694 L402 1010 H180 C196 894 249 825 197 653Z" gradient="#fffaf4 #c5d5f3:.43 #fffdfa:.63 #93abd6" gfrom=184,734 gto=465,874 stroke=#525786 sw=2
+shape d="M185 637 Q156 642 174 677 Q123 703 168 735 Q128 772 171 793 Q133 829 175 852 Q131 888 171 909 Q132 946 171 962 L146 1007 H210 Q240 808 203 645Z" gradient="#7c80b9 #fffbfc:.32 #d0def7:.66 #838ec6" gfrom=138,760 gto=216,754 stroke=#626095 sw=2
+stroke d="M174 677 L196 678 M168 735 L204 731 M171 793 L205 784 M175 852 L205 836 M171 909 L204 888 M171 962 L202 943" brush=gpen color=#767cae size=6
+stroke d="M185 634 Q246 800 191 1014" color=#fffbea size=4
+symmetry off
+shape d="M299 721 Q385 785 488 710 Q433 920 533 967 Q433 949 387 1007 C405 923 334 896 299 721Z" gradient="#827da9 #c2ccef #d1e2f9" opacity=.64
 layer new name=Collar
-shape d="M 345 708 C 322 722 304 742 300 766 C 328 794 372 796 400 786 C 428 796 472 794 500 766 C 496 742 478 722 455 708 C 440 730 360 730 345 708 Z" fill=#ffffff stroke=#8aa0c4 sw=2.5
-form round=18 inset=2.5
-layer new name="Collar shade" clip=1
-shape d="M 455 708 C 478 722 496 742 500 766 C 472 794 428 796 400 786 C 440 770 456 740 455 708 Z" fill=#d9e4f5
-layer new name=Bow
-shape d="M 400 758 C 378 738 352 742 354 760 C 356 778 380 778 400 762 Z" fill=#4f89c4 stroke=#2f5d8c sw=2.5
-shape d="M 400 758 C 422 738 448 742 446 760 C 444 778 420 778 400 762 Z" fill=#4f89c4 stroke=#2f5d8c sw=2.5
-ellipse 400 760 9 10 fill=#3d73a8 stroke=#2f5d8c sw=2.5
-layer new name=Sleeves
 symmetry x
-shape d="M 168 806 C 158 736 214 698 264 716 C 304 730 316 786 292 826 C 250 856 186 852 168 806 Z" fill=#8fcdf2 stroke=#3d739f sw=3
-shape d="M 176 826 C 210 852 262 850 288 832 L 280 862 C 252 880 196 878 170 852 Z" fill=#ffffff stroke=#8aa0c4 sw=2.5
+shape d="M296 606 Q322 652 400 680 Q390 730 282 744 Q218 727 206 664 Q232 630 296 606Z" gradient="#fffeef #f7f7fe #a7b4d7" stroke=#4c5078 sw=2.1
 symmetry off
-form round=70 inset=3 elev=45 bounce=.4
-layer new name="Sleeve shade" clip=1
-shape d="M 600 716 C 640 740 646 780 632 806 C 618 836 570 852 530 840 C 566 820 590 790 590 760 C 590 740 596 726 600 716 Z" fill=#6fb0e6
-shape d="M 168 806 C 190 836 240 840 292 826 C 280 800 270 770 262 748 C 240 780 200 800 168 806 Z" fill=#7ab8ea
-
-// ---------------------------------------------------------------- face
+form round=34 shade=.76 light=.5
+layer new name=Cravat
+symmetry x
+shape d="M387 693 Q310 638 292 659 Q278 706 285 746 Q316 760 389 716 L317 846 L360 828 L382 870 L404 708Z" gradient="#1b1d40 #494064:.43 #0d142f:.72 #283a60" stroke=#12112b sw=2
+stroke d="M300 666 Q331 664 394 698 M293 740 Q346 742 377 712" color=#dba962 brush=gpen size=3
+symmetry off
+form round=17 spec=.22 gloss=24
+ellipse 399 707 34 44 gradient="#fff7c3 #b6601b #ffea91" stroke=#442134 sw=3
+ellipse 399 707 26 36 gradient="#93ebfc #21639c #111339" gtype=radial gfrom=386,687 gto=412,723 stroke=#ffffed sw=2
+ellipse 393 693 7 10 fill=#fff
+// Skin block, gentle jaw turn, soft cheek temperature shifts.
 layer new name=Face
-shape d="M 400 268 C 423.1 268 450.4 268 469.3 279.2 C 488.2 290.3 504.2 312 513.4 335 C 522.6 357.9 523.9 392 524.7 416.8 C 525.6 441.6 522.4 462.7 518.4 483.8 C 514.5 504.8 509 524.1 500.8 543.3 C 492.6 562.5 481.1 583.9 469.3 599.1 C 457.5 614.3 441.8 627.6 430.2 634.4 C 418.7 641.2 410.1 640 400 640 C 389.9 640 381.3 641.2 369.8 634.4 C 358.2 627.6 342.5 614.3 330.7 599.1 C 318.9 583.9 307.4 562.5 299.2 543.3 C 291 524.1 285.6 504.8 281.6 483.8 C 277.6 462.7 274.4 441.6 275.3 416.8 C 276.1 392 277.4 357.9 286.6 335 C 295.8 312 311.8 290.3 330.7 279.2 C 349.6 268 376.9 268 400 268 Z" gradient="#fff0e2 #ffdcc8" gtype=linear gfrom=400,268 gto=400,646 stroke=#b9776a sw=2.5
-form round=140 inset=2 elev=55 light=.4 bounce=.35 shift=.04 sat=.06 dark=.2 sss=.25
-layer new name="Face shade" clip=1
-shape d="M 518 400 C 524 480 486 580 426 626 Q 412 634 400 636 C 450 596 490 520 500 450 Z" fill=#f8cebf
-layer new name=Blush blend=multiply opacity=0.7
-brush blush color=#ff8fa6 size=70
-stroke pts="296,552 330,556"
-stroke pts="470,556 504,552"
+shape d="M202 282 Q205 121 399 117 Q626 105 616 323 C595 396 604 462 555 504 Q472 581 416 601 Q389 611 355 593 Q218 517 198 446 Q187 352 202 282Z" gradient="#bd6660 #f4b087:.21 #fff2d5:.56 #ffddba:.84 #eea380" gfrom=440,218 gto=462,604 stroke=#9f5054 sw=2.1
+form round=86 depth=.84 smooth=11 dark=.26 sss=.74 shade=1.23 light=.65
+contour top=117 chin=604 cx=401 w=410 strength=.34 side=.43
+layer new name=Rouge clip=1
+ellipse 282 458 61 39 fill=#ed625b feather=19 opacity=.59
+ellipse 508 450 66 36 fill=#f36368 feather=21 opacity=.57
+dot 392,461 color=#f78463 brush=soft size=62 flow=.47
+stroke d="M269 459 l-6 11 M282 456 l-7 12 M294 454 l-6 10 M492 445 l-7 12 M503 445 l-8 13 M518 443 l-9 13" color=#b75058 brush=maru size=1.6 opacity=.68
 layer new name=Features
-// brows, nose, mouth
-brush maru color=#b57a2c size=4.5
-stroke pts="296,446 330,430 368,434" p=swell
-stroke pts="432,434 470,430 504,446" p=swell
-brush maru color=#b9776a size=2.5
-stroke pts="397,548 393,557 402,559" p=bell
-shape d="M 386 580 Q 400 586 414 580 Q 410 604 400 604 Q 390 604 386 580 Z" fill=#c4505e stroke=#6e2635 sw=2
-shape d="M 392 596 Q 400 590 408 596 Q 404 603 400 603 Q 396 603 392 596 Z" fill=#f28a98
-layer new name=Eyes
-eye 332,496 w=108 side=l color=#4fa6ec tilt=6
-eye 468,496 w=108 side=r color=#4fa6ec tilt=6
-
-// ---------------------------------------------------------------- front hair: side locks, top + bangs
-layer new name=SideLocks
-symmetry x
-shape d="M 254 430 C 242 500 236 580 238 650 C 240 720 252 780 262 822 C 292 790 306 730 300 662 C 294 590 284 520 282 440 Z" gradient="#f7dc7e #efc556" gtype=linear gfrom=250,430 gto=280,820 stroke=#8d5f26 sw=3
+brow inner=368,357 peak=320,332 outer=261,345 thick=10 color=#955128 hair=1.6
+brow inner=424,353 peak=477,324 outer=536,334 thick=10 color=#99572b hair=1.6
+eye 312,409 w=109 side=l open=1.19 iris=1.14 color=#2584b6 lash=#3d202b tilt=8 look=-.12,.1 skin=#ffc199
+eye 480,400 w=116 side=r open=1.16 iris=1.14 color=#2a86b6 lash=#3d202b tilt=6 look=-.12,.1 skin=#ffc199
+stroke d="M249 397 Q275 362 330 378 M448 370 Q510 340 552 393" brush=gpen size=5 color=#633138
+stroke d="M388 440 Q391 458 382 466 Q382 471 394 471" color=#bc6760 brush=gpen size=3
+ellipse 387 463 5 3 fill=#fff9ec
+shape d="M351 517 Q392 525 442 504 Q406 574 351 517Z" gradient="#772d3d #dd5b62 #ff9890" stroke=#9f4451 sw=1.6
+shape d="M357 518 Q393 523 436 508 Q401 532 357 518Z" fill=#fff9de
+stroke d="M378 549 Q397 556 411 547" brush=maru color=#bf7463 size=3 opacity=.7
+ellipse 402 545 8 2.4 fill=#fff8df
+stroke d="M242 441 L268 438 M527 430 L552 426" brush=gpen color=#fff6d5 size=4
+// Each lock is a painted silhouette. Fine strands follow its bend, not its outline.
+layer new name=Temple
+shape d="M376 104 Q166 32 116 286 C86 419 272 517 142 648 Q46 751 140 822 Q88 758 168 702 C343 596 179 393 249 275 Q296 281 376 104Z" gradient="#fff2ae #e1944b:.32 #fff0ac:.51 #9f4f33:.71 #ffc46a:.9 #ffdd9b" stroke=#8e453d sw=2
+shape d="M452 110 C633 31 705 237 616 393 Q565 507 689 569 C862 699 560 799 679 920 Q616 895 621 831 Q579 881 618 950 C444 783 776 719 596 612 C438 481 611 312 452 110Z" gradient="#ffe69d #c4723d:.27 #743244:.49 #ffc35e:.67 #a74332:.81 #ffe686" stroke=#733335 sw=2
+form round=61 spec=.25 shade=1.1 dark=.42
+strands guides="303,106 164,291 224,526 174,658 111,765|539,106 623,292 565,479 704,663 598,836 620,936" spread=53 count=115 var=.36 sheen="184,332,113,45|651,560,116,28" opacity=.72
+castshadow from=Temple onto=Face dist=16 blur=12 opacity=.7 contact=4
+layer new name=Fringe
+shape d="M143 320 C101 71 390 32 484 108 Q712 97 613 399 Q592 316 492 316 Q518 324 542 303 Q438 338 416 207 Q417 279 474 326 Q394 308 386 240 Q350 349 247 342 Q320 306 309 237 Q285 346 167 371 Q215 340 229 297 Q170 343 143 320Z" gradient="#a05636 #ffc361:.21 #fff0a3:.44 #f9ae4a:.7 #a54832:.86 #f8a34e" gfrom=309,65 gto=334,362 stroke=#8d4436 sw=2.5
+form round=49 smooth=6 shade=1.22 dark=.44 light=.77 spec=.15
+strands guides="359,90 220,183 162,311|381,105 320,185 293,302 259,336|393,100 365,197 312,327|423,97 441,220 500,302|456,97 558,181 600,359" count=55 spread=36 var=.36 alpha=.68 sheen="268,204,192,30|500,191,114,35" taper=.6
+castshadow from=Fringe onto=Face dist=18 blur=6 contact=4 opacity=.8 dark=.32
+layer new name=Strays
+stroke d="M212 193 C86 319 273 413 151 504 M364 99 Q331 364 192 342 M416 140 Q371 337 532 291 M519 129 C726 219 524 439 663 502 M213 462 C274 662 -3 573 35 724 M638 655 Q749 741 558 848" brush=maru size=3.1 color=#ffed9b
+stroke d="M269 139 Q309 216 203 313 M391 107 Q398 296 322 321 M527 127 Q502 230 594 288 M641 318 Q506 539 691 587 M177 336 Q299 530 139 682" brush=gpen size=4 color=#ac5537 opacity=.77
+stroke d="M202 211 Q232 170 261 169 M296 176 L312 172 M330 179 L343 171 M462 170 L472 167 M483 170 Q526 167 544 196" size=9 color=#fffad3 brush=gpen opacity=.94
+layer new name=Velvet
+shape d="M421 95 Q331 4 268 16 Q218 57 234 123 Q278 168 407 119 Q547 179 593 86 Q592 34 549 4 Q495 -5 421 95Z" gradient="#23304c #564b6b:.24 #182343:.55 #090f29:.83 #315794" stroke=#13152b sw=3
+form round=37 depth=1.3 spec=.32
+stroke d="M411 100 Q358 76 303 93 Q354 91 395 122 M451 98 Q504 89 527 54 Q496 116 458 116" brush=gpen size=13 color=#070e2a
+stroke d="M253 113 Q252 44 282 28 Q320 36 363 64 M497 48 Q553 -27 578 72" brush=gpen size=4.1 color=#fbe6b6
+ellipse 421 105 41 29 gradient="#796884 #303052 #071027" stroke=#171c38 sw=1.8
+star 422 107 18 n=4 inner=.42 fill=#fff5b6
+// An antique watch nestled at the edge of the frame.
+layer new name=Watch
+stroke d="M222 662 C372 544 70 539 41 739 C15 874 88 1011 242 1014" brush=bubbles spacing=.67 scatter=0 jitter=0 size=13 color=#f6b852 hardness=1
+ellipse 187 686 26 25 fill=none stroke=#ab6330 sw=10
+ellipse 187 686 26 25 fill=none stroke=#ffec89 sw=4
+rect 168 693 40 31 r=5 gradient="#ffeb91 #a34d2d #ffd669" stroke=#642436 sw=2
+ellipse 184 840 133 gradient="#fff6ae #b0542b #f5af30 #804021 #ffda69" stroke=#521e33 sw=3 rot=10
+ellipse 184 840 122 fill=none stroke=#fff4a4 sw=5
+ellipse 184 840 114 gradient="#cea565 #fffce5 #f9eaab" stroke=#85482f sw=5
+symmetry radial n=12 axis=184,840
+line "184,737 184,750" color=#572a33 size=5
+symmetry radial n=60 axis=184,840
+dot 184,733 color=#b57843 size=2.4
 symmetry off
-form round=34 inset=2.5 steps=2 soft=.1 spec=.3 gloss=50 elev=42 shift=.05 sat=.05 dark=.22
-layer new name="SideLocks shade" clip=1
-shape d="M 282 440 C 284 520 294 590 300 662 C 306 730 292 790 262 822 C 288 770 292 700 288 640 C 284 580 280 520 270 440 Z" fill=#e8b858
-shape d="M 518 440 C 516 520 506 590 500 662 C 494 730 508 790 538 822 C 512 770 508 700 512 640 C 516 580 520 520 530 440 Z" fill=#e8b858
-layer new name=HairTop
-symmetry x
-shape d="M 402 186 C 296 190 240 300 250 430 L 262 470 L 288 420 L 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372 Z" gradient="#fbe590 #f3d06a" gtype=linear gfrom=400,186 gto=400,460
-shape d="M 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372" stroke=#8d5f26 sw=3
-symmetry off
-form round=150 inset=2.5 steps=2 soft=.1 spec=.35 gloss=45 elev=45 shift=.05 sat=.05 dark=.22
-layer new name="HairTop shade" clip=1
-symmetry x
-shape d="M 288 400 C 290 424 292 440 296 454 C 312 440 322 418 326 396 C 328 418 332 434 342 446 C 358 434 366 412 368 388 C 370 408 376 424 386 434 C 398 422 402 398 402 372 L 402 340 C 372 334 324 348 290 394 Z" fill=#eec462
-symmetry off
-layer new name="HairTop shine" blend=screen clip=1 opacity=0.9
-brush hardair color=#fffbe0 size=22 opacity=0.9
-symmetry x
-stroke pts="292,352 322,314 370,294 402,290"
-symmetry off
-layer new name="Lock shine" blend=screen opacity=0.8
-brush hardair color=#fff7cf size=12 opacity=0.9
-symmetry x
-stroke pts="262,500 256,580 258,660 266,740" p=swell
-symmetry off
-layer new name="HairTop strands" clip=1
-brush maru color=#d9aa4c size=3 opacity=0.9
-symmetry x
-stroke pts="402,196 366,240 330,310 304,400 296,452" p=swell
-stroke pts="402,196 378,250 352,320 334,400 342,446" p=swell
-stroke pts="402,196 392,260 384,330 384,430" p=swell
-symmetry off
-
-// ---------------------------------------------------------------- Alice band + bow
-layer new name=Band
-shape d="M 272 340 C 296 256 358 222 420 224 C 472 226 518 252 540 304 L 524 316 C 502 274 464 248 420 246 C 366 244 320 272 292 346 Z" fill=#2c2733 stroke=#14101a sw=2
-form round=14 inset=2 spec=.6 gloss=40 light=.08
-layer new name=Bow
-shape d="M 470 244 C 444 208 406 206 408 238 C 410 270 444 276 470 248 Z" fill=#2c2733 stroke=#14101a sw=2
-shape d="M 470 244 C 496 208 534 206 532 238 C 530 270 496 276 470 248 Z" fill=#2c2733 stroke=#14101a sw=2
-shape d="M 466 254 C 456 288 444 312 428 328 L 452 332 C 466 312 476 286 480 258 Z" fill=#2c2733 stroke=#14101a sw=2
-ellipse 470 246 12 14 fill=#3b3544 stroke=#14101a sw=2
-form round=22 inset=2 spec=.6 gloss=40 light=.08
-layer new name="Bow shine" blend=screen opacity=0.6
-brush hardair color=#9a90b0 size=10 opacity=0.9
-stroke pts="420,226 436,222 452,232"
-stroke pts="488,226 504,222 520,232"
-layer new name=Sparkles blend=screen
-brush glint color=#ffffff size=34
-dot 150,300
-dot 650,420
-dot 120,700
-dot 690,760
-dot 300,130
-brush glint color=#ffffff size=18
-dot 560,110
-dot 90,520
-dot 730,260
-
-// ---------------------------------------------------------------- finish: soft light from the upper left, pastel grade
-layer new name=Glow blend=screen opacity=0.16
-gradient type=radial from=140,120 to=900,900 stops="#ffffff #ffffff00:0.8"
-layer new name=Grade blend=soft-light opacity=0.22
-gradient type=linear from=0,0 to=0,1000 stops="#ffe9c9 #ffffff00:0.5 #c9b8ff"
-
-// ---------------------------------------------------------------- 0.7: hair fibres, cast shadows
-strands layer=BackHair guides="300,210 258,420 232,640 246,830|400,175 384,420 384,640 374,820|500,210 542,420 568,640 554,830|340,190 270,330 228,520 214,700|460,190 530,330 572,520 586,700" count=240 spread=26 wmax=2 alpha=.55 var=.13 converge=.4 seed=11 sheen="400,330,170,26"
-strands layer=SideLocks guides="262,440 244,560 246,700 262,815|538,440 556,560 554,700 538,815" count=150 spread=17 wmax=1.8 alpha=.55 var=.12 seed=12 sheen="254,520,26,70|546,520,26,70"
-strands layer=HairTop guides="402,196 340,226 290,300 262,430|398,196 460,226 510,300 538,430|402,206 360,250 322,322 300,436|398,206 440,250 478,322 500,436|402,200 376,260 356,326 348,408|398,200 424,260 444,326 452,408|402,192 310,250 262,350 246,470|398,192 490,250 538,350 554,470" count=300 spread=14 wmax=1.9 alpha=.5 var=.12 converge=.5 seed=13 sheen="400,300,150,22" sheenamt=.7
-castshadow from=HairTop onto=Face dir=100 dist=24 blur=9 contact=3 opacity=.55
-castshadow from=Face onto=Neck dir=100 dist=36 blur=16 opacity=.7 sat=-.5 dark=.3
-castshadow from=Collar onto=Neck dir=100 dist=12 blur=6 opacity=.5
+shape d="M188 846 L133 800 L124 782 L142 792Z M181 844 L249 779 L253 768 L243 774Z" fill=#37222b stroke=#69302b sw=2
+line "203,806 153,920" color=#b5303a size=2.3
+ellipse 184 840 9 gradient="#fff19c #bf5719" stroke=#603333 sw=2
+shape d="M75 810 A115 115 0 0 1 247 744 Q116 769 83 892Z" fill=#fff opacity=.32
+castshadow from=Watch onto=Pinafore dist=16 blur=16 opacity=.68
+// Rose petals and warm glancing light, in front of the focal plane.
+layer new name=Petals
+shape d="M19 306 Q4 244 78 241 Q68 289 19 306Z M650 126 Q717 108 735 53 Q677 40 650 126Z M545 894 Q533 954 604 959 Q618 907 545 894Z M732 729 Q771 660 823 690 Q802 756 732 729Z M-22 54 Q84 68 100 168 Q-31 159 -22 54Z" gradient="#ffab81 #ed3056 #a91646" gfrom=200,0 gto=160,535
+form round=29 spec=.18
+layer new name=Light blend=screen
+dot 171,218 color=#ffab59 brush=soft size=364 flow=.5
+dot 89,759 color=#ffbf45 brush=soft size=215 flow=.55
+dot 95,753 brush=glint color=#fffdec size=88
+dot 403,678 brush=glint color=#f9ffff size=40
+dot 606,233 brush=glint color=#fff9ab size=59
+generate stipple n=99 brush=hard size=5 jitter=.8 color=#fffeab opacity=.8
+layer new name=Tooth blend=soft-light opacity=.16 fill=#808080
+filter noise amount=25 mono=1
